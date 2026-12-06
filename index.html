@@ -155,6 +155,7 @@ img.broken{opacity:.15}
 .auth-logo{font-size:22px}
 .auth h1{font-size:28px}
 .af{display:grid;gap:12px}
+.aerr{margin:0;background:light-dark(#fde8e6,#3a1714);color:var(--out);border:1px solid var(--out);border-radius:10px;padding:10px 12px;font-weight:600;font-size:14px}
 .alinks{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0;font-size:14px}
 .alinks a{color:var(--in);font-weight:600}
 code{background:var(--panel);padding:1px 6px;border-radius:4px}
@@ -169,7 +170,7 @@ code{background:var(--panel);padding:1px 6px;border-radius:4px}
 .psz button[aria-pressed=true],.pg[aria-current=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .pg:disabled{opacity:.35;cursor:default}
 @media(max-width:600px){.pager{gap:8px}.psz button,.pg{min-width:36px;min-height:38px;padding:0 6px}.psz span{width:100%}.pnav{width:100%;justify-content:space-between}}
-#toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,20px);background:var(--dark);color:#fff;padding:12px 18px;border-radius:10px;font-weight:600;opacity:0;pointer-events:none;transition:.2s;z-index:30;max-width:calc(100vw - 32px)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,20px);background:var(--dark);color:#fff;padding:12px 18px;border-radius:10px;font-weight:600;opacity:0;pointer-events:none;transition:.2s;z-index:90;max-width:calc(100vw - 32px)}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 @media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}#tf{position:static}.filters{grid-template-columns:1fr 1fr}.filters #qF{grid-column:1/-1}}
@@ -534,19 +535,20 @@ function authView(mode,msg){const A=$('#auth'),B=$('#authBody');A.hidden=false;$
     tunggu:`<h1>Menunggu aktivasi</h1><p>Akun <b>${esc(em)}</b> sudah terdaftar, tetapi belum diaktifkan admin. Hubungi admin, lalu tekan “Cek lagi”.</p><div class="row"><button class="btn pri" type="button" data-auth="cek">Cek lagi</button><button class="btn" type="button" data-auth="keluar">Keluar</button></div>`,
     info:`<h1>Berhasil</h1><p>${esc(msg||'')}</p><p class="alinks"><a href="#" data-auth="masuk">Ke halaman Masuk</a></p>`};
   B.innerHTML=(msg&&mode!=='info'?`<p class="note">${esc(msg)}</p>`:'')+V[mode];const f=B.querySelector('input');if(f)setTimeout(()=>f.focus(),30)}
+function showAuthErr(f,m){const p=document.createElement('p');p.className='aerr';p.setAttribute('role','alert');p.textContent=m;f.prepend(p)}
 function hideAuth(){$('#auth').hidden=true;$('#logout').hidden=false}
-const authErr=e=>{const m=String(e&&e.message||e||'');return/Invalid login/i.test(m)?'Email atau kata sandi salah':/not confirmed/i.test(m)?'Email belum dikonfirmasi — buka link di email Anda dulu':/already registered|already exists/i.test(m)?'Email ini sudah terdaftar — silakan Masuk':/Password should|at least/i.test(m)?'Kata sandi terlalu pendek (min. 8 karakter)':/rate limit|too many/i.test(m)?'Terlalu sering mencoba — tunggu beberapa menit':/Failed to fetch/i.test(m)?'Tidak ada koneksi internet':m}
+const authErr=e=>{const m=String(e&&(e.message||e.msg||e.error_description||e.code)||e||'Terjadi kesalahan, coba lagi');return/signups? not allowed|signup.*disabled/i.test(m)?'Pendaftaran akun baru dimatikan di Supabase. Aktifkan: Authentication → Sign In / Providers → Allow new users to sign up.':/error sending confirmation|sending.*email/i.test(m)?'Supabase gagal mengirim email konfirmasi. Matikan "Confirm email" di Authentication → Sign In / Providers → Email.':/invalid api key|no api key|apikey/i.test(m)?'Kunci Supabase di config.js salah. Salin ulang Publishable key (sb_publishable_…) secara lengkap.':/email.*invalid|invalid.*email|unable to validate email/i.test(m)?'Alamat email ditolak. Periksa penulisannya atau gunakan email lain.':/Invalid login/i.test(m)?'Email atau kata sandi salah':/not confirmed/i.test(m)?'Email belum dikonfirmasi — buka link di email Anda dulu':/already registered|already exists/i.test(m)?'Email ini sudah terdaftar — silakan Masuk':/Password should|at least/i.test(m)?'Kata sandi terlalu pendek (min. 8 karakter)':/rate limit|too many/i.test(m)?'Terlalu sering mencoba — tunggu beberapa menit':/Failed to fetch/i.test(m)?'Tidak ada koneksi internet':m}
 document.addEventListener('click',async e=>{const a=e.target.closest('[data-auth]');if(!a)return;e.preventDefault();const m=a.dataset.auth;
   if(m==='keluar'){await sb.auth.signOut();ME=null;authView('masuk')}else if(m==='cek'){const{data}=await sb.auth.getUser();if(data&&data.user)boot(data.user);else authView('masuk')}else authView(m)});
 document.addEventListener('submit',async e=>{const f=e.target;if(!f.id||!f.id.startsWith('af-'))return;e.preventDefault();e.stopImmediatePropagation();
-  const btn=f.querySelector('button[type=submit]');btn.disabled=true;const v=id=>(f.querySelector('#'+id)||{}).value||'';const here=location.origin+location.pathname;
+  const btn=f.querySelector('button[type=submit]');btn.disabled=true;btn.dataset.t=btn.dataset.t||btn.textContent;btn.textContent='Memproses…';const old=f.querySelector('.aerr');if(old)old.remove();const v=id=>(f.querySelector('#'+id)||{}).value||'';const here=location.origin+location.pathname;
   try{
     if(f.id==='af-masuk'){const r=await sb.auth.signInWithPassword({email:v('aEmail').trim(),password:v('aPass')});if(r.error)throw r.error}
     if(f.id==='af-daftar'){const r=await sb.auth.signUp({email:v('aEmail').trim(),password:v('aPass'),options:{data:{nama:v('aNama').trim()},emailRedirectTo:here}});if(r.error)throw r.error;
       if(!r.data.session)authView('info','Pendaftaran berhasil. Buka email dari Supabase dan klik link konfirmasi, lalu masuk. Setelah itu admin perlu mengaktifkan akun Anda.')}
     if(f.id==='af-lupa'){const r=await sb.auth.resetPasswordForEmail(v('aEmail').trim(),{redirectTo:here});if(r.error)throw r.error;authView('info','Jika email terdaftar, link untuk membuat kata sandi baru sudah dikirim. Cek kotak masuk atau folder spam.')}
     if(f.id==='af-baru'){const r=await sb.auth.updateUser({password:v('aPass')});if(r.error)throw r.error;history.replaceState(null,'',here);toast('Kata sandi diperbarui');boot(r.data.user)}
-  }catch(x){toast(authErr(x))}btn.disabled=false},true);
+  }catch(x){const m=authErr(x);showAuthErr(f,m);toast(m)}btn.disabled=false;btn.textContent=btn.dataset.t||btn.textContent},true);
 $('#logout').addEventListener('click',async()=>{await sb.auth.signOut();booted=false;ME=null;P={};T={};D={};MY=[];AJ={};PROF={};loaded=false;cur='all';authView('masuk')});
 async function boot(user){if(booted&&UID===user.id)return;booted=true;UID=user.id;
   const r=await sb.from('profiles').select('*').eq('id',UID).maybeSingle();
