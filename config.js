@@ -7,7 +7,7 @@
 //  JANGAN pernah memasang kunci "service_role" / "secret" di file ini.
 // =====================================================================
 window.KAS_CONFIG = {
-  SUPABASE_URL: 'https://hfsnejrdmuuvfdhbcaep.supabase.co/rest/v1/',
+  SUPABASE_URL: 'https://hfsnejrdmuuvfdhbcaep.supabase.co',
   SUPABASE_ANON_KEY: 'sb_publishable__mjVS8MHWitm42TvASLTeQ_5O5nzO8A',
   NAMA_APLIKASI: 'Kas Proyek'
 };
