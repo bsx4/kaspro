@@ -242,6 +242,11 @@ pre,.scroll{overflow-x:auto}
 .tot{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-top:1px dashed var(--line);padding-top:10px;flex-wrap:wrap}
 .tot b{font-size:28px;font-weight:800;color:var(--out);font-variant-numeric:tabular-nums;line-height:1.1}
 .tot.in b{color:var(--in)}
+.hrg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hrg.one{grid-template-columns:1fr}
+#fJml.totin{font-weight:800;font-size:18px;color:var(--out)}
+#fJml.totin.in{color:var(--in)}
+#totTxt:empty{display:none}
 .fbtn{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .dash{position:relative;display:flex !important;align-items:center;justify-content:center;gap:8px;border:1.5px dashed light-dark(#b9bec6,#4a5059);border-radius:12px;min-height:52px;font:600 14px Archivo,sans-serif;cursor:pointer;color:var(--ink);background:var(--bg)}
 .dash:hover{border-color:var(--ink)}
@@ -569,8 +574,9 @@ function formHTML(){const pel=ROLE==='pelaksana';return`<form id="tf" class="car
     <div id="sugBox"></div>
     <label><span id="lPihak">Toko / penerima</span><input id="fPihak" list="pihakList" maxlength="120"></label>
     <div class="qty"><div id="qtyRow"><span class="lbl" style="display:block;margin-bottom:4px">Banyaknya</span><div class="step"><button type="button" data-qs="-1" aria-label="Kurangi">−</button><input id="fQty" inputmode="decimal" value="1" aria-label="Banyaknya"><button type="button" data-qs="1" aria-label="Tambah">+</button><input id="fSat" maxlength="12" placeholder="satuan" aria-label="Satuan, mis. zak"></div></div>
-    <label><span id="lJml">Harga (Rp)</span><input id="fJml" class="money" inputmode="numeric" required placeholder="0"></label></div>
-    <div class="tot" id="totBox"><span class="mute sm" id="totTxt">Total</span><b id="totV">Rp 0</b></div>
+    <div class="hrg"><label id="lHarga">Harga satuan (Rp)<input id="fHarga" class="money" inputmode="numeric" placeholder="0"></label>
+    <label><span id="lJml">Harga total (Rp)</span><input id="fJml" class="money totin" inputmode="numeric" required placeholder="0"></label></div>
+    <span class="mute sm" id="totTxt"></span></div>
     <label>Tanggal<input type="date" id="fTgl" required></label>
     <div class="nota" id="notaBox" hidden><div class="thumbs" id="thumbs"></div><div class="fbtn"><label class="dash"><input type="file" id="fNota" accept="image/*,application/pdf" multiple>${CAM} Foto nota</label><label class="dash"><input type="file" id="fBarang" accept="image/*" multiple>${BOXI} Foto barang</label></div><span class="mute sm" id="notaMsg"></span></div>
     <label class="chk" id="lHut"><input type="checkbox" id="fHut"> Belum dibayar (hutang ke toko)</label>
@@ -856,12 +862,15 @@ const qv=()=>{const n=parseFloat(String(($('#fQty')||{}).value||'').replace(',',
 const fq=n=>String(+(+n).toFixed(3)).replace('.',',');
 function parseKet(k){const m=String(k||'').match(/^(.*?)\s*\((\d+(?:[.,]\d+)?)\s*([^()]*)\)\s*$/);return m&&m[1].trim()?{b:m[1].trim(),q:parseFloat(m[2].replace(',','.')),s:m[3].trim()}:{b:String(k||'').trim(),q:1,s:''}}
 function composeKet(){const b=$('#fKet').value.trim(),q=qv(),s=$('#fSat').value.trim();return jenis==='in'||(q===1&&!s)?b:`${b} (${fq(q)}${s?' '+s:''})`}
-const formJml=()=>jenis==='in'?digits($('#fJml').value):Math.round(qv()*digits($('#fJml').value));
+const formJml=()=>digits($('#fJml').value);
+let LAST='h';// kolom harga yang terakhir diketik: 'h' = harga satuan, 't' = harga total
+function syncHarga(){if(jenis==='in')return;const q=qv(),h=digits($('#fHarga').value),t=digits($('#fJml').value);
+  if(LAST==='h')$('#fJml').value=h?fmtNum(Math.round(q*h)):'';else $('#fHarga').value=t?fmtNum(Math.round(t/q)):''}
 function formTitle(){const t=$('#tfTitle');if(t)t.textContent=ROLE==='pelaksana'?(editId?'Ubah ajuan':'Ajukan pengeluaran'):editId?'Ubah transaksi':jenis==='in'?'Catat dana masuk':'Catat pengeluaran'}
-function updTotal(){if(!$('#tf'))return;const inn=jenis==='in',q=inn?1:qv(),h=digits($('#fJml').value),t=formJml();
-  $('#totV').textContent=rp(t);$('#totBox').classList.toggle('in',inn);
-  $('#totTxt').textContent=q!==1?`${fq(q)}${$('#fSat').value.trim()?' '+$('#fSat').value.trim():''} × ${rp(h)}`:inn?'Jumlah dana masuk':'Total';
-  $('#lJml').textContent=inn?'Jumlah (Rp)':q!==1?'Harga satuan (Rp)':'Harga (Rp)';
+function updTotal(){if(!$('#tf'))return;const inn=jenis==='in',q=inn?1:qv(),t=formJml(),h=digits($('#fHarga').value),sat=$('#fSat').value.trim();
+  $('#fJml').classList.toggle('in',inn);$('#lHarga').hidden=inn;$('.hrg').classList.toggle('one',inn);
+  $('#lJml').textContent=inn?'Jumlah (Rp)':'Harga total (Rp)';
+  $('#totTxt').textContent=!inn&&q!==1&&t?`${fq(q)}${sat?' '+sat:''} × ${rp(h)}${LAST==='t'&&Math.abs(t/q-h)>=.5?' (dibulatkan)':''} = ${rp(t)}`:'';
   const base=ROLE==='pelaksana'?'Kirim ajuan':editId?'Simpan perubahan':'Simpan';$('#fSub').textContent=t?base+' · '+rp(t):base}
 function renderK(){const g=$('#kgrid');if(!g)return;const v=$('#fKat').value,L=KAT[jenis].slice();if(v&&!L.includes(v))L.push(v);
   g.innerHTML=L.map(k=>`<button type="button" class="kb" data-kat="${esc(k)}" aria-pressed="${k===v}">${ico(k,jenis)}<span>${esc(SHORT[k]||k)}</span></button>`).join('')}
@@ -870,10 +879,10 @@ function oftenList(){const M=new Map();for(const t of srcTrx()){if(t.jenis!=='ou
   return[...M.values()].filter(o=>o.n>=2).sort((a,b)=>b.n-a.n||(b.t.tgl>a.t.tgl?1:b.t.tgl<a.t.tgl?-1:0)).slice(0,6)}
 function renderOften(){const box=$('#oftenBox');if(!box)return;OFT=jenis==='out'&&!editId?oftenList():[];box.hidden=!OFT.length;
   $('#often').innerHTML=OFT.map((o,i)=>`<button type="button" class="oc" data-often="${i}" title="Dipakai ${o.n}×">${esc(parseKet(o.t.ket).b)}${o.t.pihak?` <span class="mute">· ${esc(o.t.pihak)}</span>`:''} · ${fmtNum(o.t.jml)}</button>`).join('')}
-function fillFrom(t,keepQty){const p=parseKet(t.ket),j=+t.jml||0,split=t.jenis!=='in'&&p.q>0&&Math.abs(j/p.q-Math.round(j/p.q))<1e-6;
-  if(!split){$('#fKet').value=t.ket||'';$('#fQty').value='1';$('#fSat').value='';$('#fJml').value=j?fmtNum(j):''}
-  else{$('#fKet').value=p.b;if(!keepQty)$('#fQty').value=fq(p.q);$('#fSat').value=p.s;$('#fJml').value=fmtNum(Math.round(j/p.q))}
-  $('#fPihak').value=t.pihak||'';updTotal()}
+function fillFrom(t,keepQty){const p=parseKet(t.ket),j=+t.jml||0,split=t.jenis!=='in'&&p.q>0&&String(t.ket||'')!==p.b;
+  if(!split){$('#fKet').value=t.ket||'';$('#fQty').value='1';$('#fSat').value=''}else{$('#fKet').value=p.b;if(!keepQty)$('#fQty').value=fq(p.q);$('#fSat').value=p.s}
+  if(keepQty&&split){$('#fHarga').value=fmtNum(Math.round(j/p.q));LAST='h'}else{$('#fJml').value=j?fmtNum(j):'';LAST='t'}
+  syncHarga();$('#fPihak').value=t.pihak||'';updTotal()}
 function renderSug(){const box=$('#sugBox');if(!box)return;const v=$('#fKet').value.trim().toLowerCase();SUG=null;
   if(jenis!=='out'||v.length<3||editId){box.innerHTML='';return}
   const hit=t=>{if(t.jenis!=='out'||!t.ket)return false;const b=parseKet(t.ket).b.toLowerCase();return b.startsWith(v)||(v.length>=4&&b.includes(v))};
@@ -898,14 +907,16 @@ function setJenis(j,kat){jenis=j;document.querySelectorAll('[data-j]').forEach(b
   $('#lHut').hidden=j!=='out';$('#qtyRow').hidden=j==='in';$('#lPihak').textContent=j==='in'?'Dari (klien / pemberi dana)':'Toko / penerima';
   $('#lKet').textContent=j==='in'?'Keterangan':'Barang / keterangan';$('#fKet').placeholder=j==='in'?'mis. Transfer termin 2':'mis. Semen Gresik';
   formTitle();renderOften();renderSug();updTotal()}
-function resetForm(){editId=null;discardFresh();formNota=[];renderThumbs();['fKet','fPihak','fJml','fSat'].forEach(i=>$('#'+i).value='');$('#fQty').value='1';$('#fHut').checked=false;$('#fTgl').value=today();
+function resetForm(){editId=null;discardFresh();formNota=[];renderThumbs();['fKet','fPihak','fJml','fHarga','fSat'].forEach(i=>$('#'+i).value='');LAST='h';$('#fQty').value='1';$('#fHut').checked=false;$('#fTgl').value=today();
   $('#fCancel').hidden=true;$('#sugBox').innerHTML='';setJenis(jenis)}
 const digits=v=>+(String(v).replace(/\D/g,'').slice(0,15))||0;
 document.addEventListener('input',e=>{const t=e.target;
   if(t.classList.contains('money')){const n=digits(t.value);t.value=n?fmtNum(n):''}
   if(t.id==='qF'){filt.q=t.value.trim().toLowerCase();PG=1;renderPanel()}
   if(t.id==='fQty'){t.value=t.value.replace(/[^\d.,]/g,'').slice(0,8)}
-  if(t.id==='fQty'||t.id==='fSat'||t.id==='fJml')updTotal();
+  if(t.id==='fHarga')LAST='h';if(t.id==='fJml')LAST='t';
+  if(t.id==='fQty'||t.id==='fHarga'||t.id==='fJml')syncHarga();
+  if(t.id==='fQty'||t.id==='fSat'||t.id==='fJml'||t.id==='fHarga')updTotal();
   if(t.id==='fKet')renderSug()});
 function swSync(){const v=($('#pWarna').value||'').toLowerCase();document.querySelectorAll('.swb').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sw===v))}
 function addDays(s,n){const x=new Date(Date.UTC(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10)+n));return x.toISOString().slice(0,10)}
@@ -1025,7 +1036,7 @@ document.addEventListener('click',async e=>{
   else if(d.act==='keluar'){closeModal();$('#logout').click()}
   else if(d.qf){filt[d.qf]=!filt[d.qf];PG=1;renderPanel()}
   else if(d.kat!==undefined){$('#fKat').value=d.kat;renderK()}
-  else if(d.qs){let q=qv()+(+d.qs);if(q<1)q=1;$('#fQty').value=fq(q);updTotal()}
+  else if(d.qs){let q=qv()+(+d.qs);if(q<1)q=1;$('#fQty').value=fq(q);syncHarga();updTotal()}
   else if(d.often){const o=OFT[+d.often];if(!o)return;const t=o.t;$('#fKat').value=t.kat;renderK();fillFrom(t);$('#sugBox').innerHTML='';toast('Terisi dari “'+parseKet(t.ket).b+'” — cek lalu Simpan')}
   else if(d.sug){const t=SUG;if(!t)return;const keepQ=qv()!==1;$('#fKat').value=t.kat;renderK();fillFrom(t,keepQ);$('#sugBox').innerHTML='';$('#fQty').focus({preventScroll:true})}
   else if(b.id==='fClose'){if(editId)resetForm();closeQuick()}
