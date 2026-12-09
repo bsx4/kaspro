@@ -1,7 +1,7 @@
 // Service worker Kas Proyek: membuat aplikasi bisa diinstal dan tampilannya tetap
 // terbuka saat sinyal hilang sebentar. Data (Supabase) TIDAK disimpan di sini.
 // Naikkan angka versi ini setiap kali mengubah index.html agar HP mengambil versi baru.
-const VERSI = 'kas-proyek-v7';
+const VERSI = 'kas-proyek-v8';
 const FILE = [
   './', './index.html', './config.js', './manifest.webmanifest',
   './lib/supabase.js', './lib/xlsx.full.min.js',
