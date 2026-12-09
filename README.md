@@ -13,10 +13,12 @@ Aplikasinya berupa file statis (HTML + JavaScript). Database, login, dan penyimp
 | `index.html` | Aplikasinya |
 | `config.js` | Alamat database (wajib diisi, langkah 3) |
 | `lib/supabase.js` | Pustaka koneksi Supabase |
-| `lib/xlsx.full.min.js` | Pustaka pembuat file Excel |
+| `lib/exceljs.min.js` | Pustaka pembuat file Excel (berwarna) |
 | `manifest.webmanifest`, `sw.js`, `icons/` | Supaya bisa diinstal di HP seperti aplikasi |
 | `.github/workflows/supabase-keepalive.yml` | Tugas otomatis GitHub yang menjaga Supabase tetap aktif |
 | `supabase/01-schema.sql` | Struktur database + aturan akses (wajib) |
+| `supabase/04-izin-akses.sql` | Memasang izin akses tabel bila muncul *permission denied* |
+| `supabase/03-update-ke-terbaru.sql` | **Pembaruan** untuk database yang sudah pernah dipasang (lihat bawah) |
 | `supabase/02-data-awal.sql` | Data proyek Rumah 2 Lantai Bu Nova & SMKN 3 Jombang (opsional) |
 
 ---
@@ -28,6 +30,11 @@ Aplikasinya berupa file statis (HTML + JavaScript). Database, login, dan penyimp
 3. Tunggu sampai project siap.
 4. Buka menu **SQL Editor** → **New query** → salin seluruh isi `supabase/01-schema.sql` → **Run**. Harus muncul "Success".
 5. (Opsional) Ulangi dengan isi `supabase/02-data-awal.sql` untuk memindahkan data proyek yang sudah ada: Rumah 2 Lantai Bu Nova (72 transaksi) dan SMKN 3 Jombang (121 transaksi), data s.d. 5 Desember 2026.
+
+> **Sudah pernah menjalankan 01/02 sebelumnya?** Jangan jalankan ulang (akan muncul error *duplicate key*).
+> Jalankan **`supabase/03-update-ke-terbaru.sql`** saja. File ini melengkapi struktur database ke versi terbaru
+> dan mengganti data hasil impor dengan data terbaru, **tanpa menghapus transaksi yang diinput lewat aplikasi**.
+> Aman dijalankan lebih dari sekali. Pesan *NOTICE … does not exist, skipping* itu normal.
 
 ## Langkah 2 — Atur login
 
@@ -42,21 +49,23 @@ Buka **Authentication**:
 
 ## Langkah 3 — Isi `config.js`
 
-Di Supabase buka **Project Settings → API** (atau **Data API / API Keys**). Salin:
+Di Supabase klik tombol **Connect** (atas dashboard) → bagian **Framework** → lihat kotak `.env.local` di langkah 3 (abaikan langkah *Install packages* dan *shadcn*). Salin:
 
-- **Project URL** → `SUPABASE_URL`
-- **anon / publishable key** → `SUPABASE_ANON_KEY`
+- nilai `NEXT_PUBLIC_SUPABASE_URL` → `SUPABASE_URL`
+- nilai `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (diawali `sb_publishable_`) → `SUPABASE_ANON_KEY`
+
+Publishable key juga ada di **Project Settings → API Keys**. Kunci `anon` lama (tab *Legacy API Keys*) juga masih bisa dipakai.
 
 ```js
 window.KAS_CONFIG = {
   SUPABASE_URL: 'https://abcdefgh.supabase.co',
-  SUPABASE_ANON_KEY: 'eyJhbGciOi...',
+  SUPABASE_ANON_KEY: 'sb_publishable_xxxxxxxx',
   NAMA_APLIKASI: 'Kas Proyek CV Anda'
 };
 ```
 
 > Kunci **anon/publishable** memang aman dipasang di file publik; data dilindungi aturan akses di database.
-> **Jangan pernah** memasang kunci **service_role / secret**.
+> **Jangan pernah** memasang kunci **secret** (`sb_secret_…`) atau **service_role**.
 
 ## Langkah 4a — Online lewat GitHub Pages (gratis)
 
@@ -114,6 +123,15 @@ Mengganti kata sandi pengguna lain: Supabase → **Authentication → Users** �
 
 Aturan ini dijaga **di database** (Row Level Security), bukan hanya di tampilan, sehingga tetap aman walaupun seseorang mengutak-atik browsernya.
 
+## Latar halaman login
+
+Bawaannya berupa ilustrasi konstruksi (cetak biru, gedung, tower crane). Untuk memakai foto sendiri (mis. foto proyek):
+
+1. Di GitHub: **Add file → Upload files** → unggah foto (JPG, lebar ±1600 px, ukuran < 500 KB), mis. ke folder `img/latar.jpg`.
+2. Edit `config.js` → tambahkan baris `LATAR_LOGIN: 'img/latar.jpg',` di dalam `window.KAS_CONFIG = { ... }` → **Commit**.
+
+Foto otomatis diberi lapisan gelap supaya kotak login tetap terbaca. Kosongkan (`''`) untuk kembali ke latar bawaan.
+
 ## Siapa yang menginput
 
 Setiap transaksi di buku kas menampilkan jejaknya, misalnya:
@@ -163,6 +181,7 @@ File `.github/workflows/supabase-keepalive.yml` membuat GitHub "menyapa" databas
 | Pengguna terdaftar tapi "Menunggu aktivasi" | Admin belum memberi peran di menu **Pengguna**. |
 | Email lupa kata sandi tidak datang | Pasang Custom SMTP (Langkah 2.3), atau admin mereset dari **Authentication → Users**. |
 | Aplikasi tidak bisa dibuka sama sekali / data tidak muncul | Cek apakah project Supabase sedang *paused*, lalu **Resume project** di dashboard. |
+| "permission denied for table …" saat daftar/masuk | Jalankan `supabase/04-izin-akses.sql` di SQL Editor (project Supabase baru tidak memberi izin tabel otomatis). |
 | Tidak bisa menjadikan diri sendiri bukan admin | Disengaja: minimal harus ada satu admin. |
 
 ## Mengganti admin pertama secara manual (darurat)

@@ -953,45 +953,120 @@ function showNota(t){const L=notas(t);
   ${grp('nota','Foto nota')}${grp('barang','Foto barang')}
   <p class="mute sm" style="margin:0">Ketuk foto untuk membuka ukuran penuh.</p><div class="row"><button class="btn" data-act="close">Tutup</button></div></div>`)}
 
-/* ---------- excel ---------- */
+/* ---------- excel (ExcelJS, berwarna) ---------- */
 const dl={async save({filename,data}){const u=URL.createObjectURL(data),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return{status:'saved'}}};
-const loadX=()=>window.XLSX?Promise.resolve(window.XLSX):new Promise((ok,no)=>{const s=document.createElement('script');s.src='lib/xlsx.full.min.js';s.onload=()=>ok(window.XLSX);s.onerror=no;document.head.appendChild(s)});
-const dt=s=>/^\d{4}-\d\d-\d\d$/.test(s||'')?new Date(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10)):'';
-function sh(X,aoa,w,pct){const ws=X.utils.aoa_to_sheet(aoa,{cellDates:true});
-  for(const k in ws){if(k[0]==='!')continue;const c=ws[k],col=X.utils.decode_cell(k).c;
-    if(c.t==='d'||c.v instanceof Date){c.z='dd/mm/yyyy'}else if(c.t==='n'){c.z=pct&&pct.includes(col)?'0.0%':'#,##0'}}
-  ws['!cols']=w.map(x=>({wch:x}));return ws}
+const loadX=()=>window.ExcelJS?Promise.resolve(window.ExcelJS):new Promise((ok,no)=>{const s=document.createElement('script');s.src='lib/exceljs.min.js';s.onload=()=>ok(window.ExcelJS);s.onerror=no;document.head.appendChild(s)});
+// tanggal sebagai UTC tengah malam supaya Excel tidak mundur sehari
+const dt=s=>/^\d{4}-\d\d-\d\d$/.test(s||'')?new Date(Date.UTC(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10))):'';
+const XC={dark:'FF15181C',yel:'FFFFC20E',yelL:'FFFFF3C4',in:'FF0A62C2',inL:'FFE7F0FB',out:'FFC9271A',outL:'FFFCEBE9',mute:'FF5D6570',panel:'FFF4F5F6',line:'FFD9DCE1',zebra:'FFF8F9FA',white:'FFFFFFFF',org:'FF9A5B00'};
+const FMT={rp:'#,##0;[Red]-#,##0',rpL:'"Rp" #,##0;[Red]-"Rp" #,##0',date:'dd/mm/yyyy',pct:'0.0%',int:'0'};
+const fill=c=>({type:'pattern',pattern:'solid',fgColor:{argb:c}});
+const bThin={style:'thin',color:{argb:XC.line}},BOX={top:bThin,left:bThin,bottom:bThin,right:bThin};
 const sname=(s,used)=>{let b=String(s).replace(/[\[\]:*?\/\\]/g,' ').trim().slice(0,28)||'Proyek',n=b,i=2;while(used.has(n.toLowerCase()))n=b.slice(0,25)+' ('+i+++')';used.add(n.toLowerCase());return n};
-function info(p){const d=+p.durasi||durasi(p.mulai,p.selesai);return[['Proyek',p.nama],['Pemilik / klien',p.klien||''],['Lokasi',p.lokasi||''],['Nomor kontrak',p.nokontrak||''],['Tanggal kontrak',dt(p.tglkontrak)],['Jenis kontrak',p.jenis||''],['Nilai kontrak',+p.nilai||''],['Tanggal mulai',dt(p.mulai)],['Tanggal selesai',dt(p.selesai)],['Waktu pelaksanaan (hari kalender)',d||''],['Status',p.status||''],['Diunduh',dt(today())],[]]}
-function bukuAoa(pid,withP){let run=0;const hd=['No','Tanggal',...(withP?['Proyek']:[]),'Jenis','Kategori','Keterangan','Toko / pihak','Masuk','Keluar','Status','Saldo kas','Foto','Diinput oleh','Disetujui oleh','Terakhir diubah oleh'];
-  return[hd,...sorted(pid).map((t,i)=>{const j=+t.jml||0;if(t.jenis==='in')run+=j;else if(!t.hutang)run-=j;
-    return[i+1,dt(t.tgl),...(withP?[P[pid].nama]:[]),t.jenis==='in'?'Masuk':'Keluar',t.kat||'',t.ket||'',t.pihak||'',t.jenis==='in'?j:'',t.jenis==='out'?j:'',t.jenis==='out'?(t.hutang?'Hutang':'Lunas'):'',run,fcount(t),t.oleh?nmx(t.oleh):'Data awal (impor)',t.diprosesOleh?nmx(t.diprosesOleh):'',t.diubahOleh?nmx(t.diubahOleh):'']})]}
-function projectSheets(X,wb,pid,used,short){const p=P[pid],s=stat(pid),n=+p.nilai||0,pre=short?sname(p.nama,new Set()).slice(0,14)+' - ':'';
-  const add=(nm,ws)=>X.utils.book_append_sheet(wb,ws,sname(pre+nm,used));
-  add('Ringkasan',sh(X,[...info(p),['Dana masuk',s.mi],['Pengeluaran (termasuk hutang)',s.mo],['Hutang belum lunas',s.hu],['Saldo kas',s.saldo],['Saldo setelah hutang dilunasi',s.mi-s.mo],...(n?[['Sisa tagihan ke klien',n-s.mi],['Pengeluaran / nilai kontrak',s.mo/n]]:[])],[32,40]));
-  if(n){const ws=wb.Sheets[wb.SheetNames[wb.SheetNames.length-1]];const r=X.utils.encode_cell({r:info(p).length+6,c:1});if(ws[r])ws[r].z='0.0%'}
-  add('Buku Kas',sh(X,bukuAoa(pid),[5,12,10,22,34,22,15,15,9,16,18,18,18,18]));
-  const ks=KAT.out.concat(Object.keys(s.kat).filter(k=>!KAT.out.includes(k))).filter(k=>s.kat[k]);
-  const W=weeks(pid).slice().reverse();
-  add('Rekap Mingguan',sh(X,[['Minggu ke','Periode','Masuk','Keluar',...ks],...W.map(w=>[w.n,per(w.m),w.mi,w.mo,...ks.map(k=>w.k[k]||'')]),['Total','',s.mi,s.mo,...ks.map(k=>s.kat[k])]],[10,26,15,15,...ks.map(()=>15)]));
-  const kr=[['Jenis','Kategori','Jumlah','Persentase'],...Object.entries(s.kat).sort((a,b)=>b[1]-a[1]).map(([k,v])=>['Pengeluaran',k,v,s.mo?v/s.mo:0]),...Object.entries(s.kin).sort((a,b)=>b[1]-a[1]).map(([k,v])=>['Dana masuk',k,v,s.mi?v/s.mi:0])];
-  add('Per Kategori',sh(X,kr,[14,28,16,12],[3]));
+const argbOf=h=>{const m=/^#?([0-9a-f]{6})$/i.exec(col(h)||'');return m?'FF'+m[1].toUpperCase():XC.yel};
+function xSheet(wb,name,tab,used,land){const ws=wb.addWorksheet(sname(name,used),{properties:{tabColor:{argb:tab}},views:[{showGridLines:false}],
+  pageSetup:{paperSize:9,orientation:land?'landscape':'portrait',fitToPage:true,fitToWidth:1,fitToHeight:0,margins:{left:.4,right:.4,top:.5,bottom:.5,header:.2,footer:.2}}});
+  ws.headerFooter.oddFooter='&L&8Kas Proyek&R&8Halaman &P dari &N';return ws}
+function xTitle(ws,ncol,title,sub,warna){
+  ws.mergeCells(1,1,1,ncol);const a=ws.getCell(1,1);a.value=title;a.font={bold:true,size:15,color:{argb:XC.white}};a.fill=fill(XC.dark);a.alignment={vertical:'middle',indent:1};ws.getRow(1).height=30;
+  ws.mergeCells(2,1,2,ncol);const b=ws.getCell(2,1);b.value=sub;b.font={bold:true,size:12,color:{argb:XC.dark}};b.fill=fill(XC.yel);if(warna)b.border={left:{style:'thick',color:{argb:warna}}};b.alignment={vertical:'middle',indent:1};ws.getRow(2).height=22;
+  ws.mergeCells(3,1,3,ncol);const c=ws.getCell(3,1);c.value='Diunduh '+fd(today())+(ME&&(ME.nama||ME.email)?' oleh '+(ME.nama||ME.email):'')+' · dibuat dengan Kas Proyek';c.font={italic:true,size:9,color:{argb:XC.mute}};c.alignment={indent:1};
+  return 5}
+function xSection(ws,r,ncol,text){ws.mergeCells(r,1,r,ncol);const c=ws.getCell(r,1);c.value=text.toUpperCase();c.font={bold:true,size:10,color:{argb:XC.mute}};c.border={bottom:{style:'medium',color:{argb:XC.yel}}};ws.getRow(r).height=20;return r+1}
+// cols: [{h, w, k:'no'|'date'|'text'|'wrap'|'rp'|'in'|'out'|'saldo'|'pct'|'int'|'jenis'|'status'|'center'}]
+function xTable(ws,r0,cols,rows,o={}){
+  cols.forEach((c,i)=>{const cl=ws.getColumn(i+1);if(!o.keepW||!cl.width)cl.width=Math.max(cl.width&&o.keepW?cl.width:0,c.w)});
+  const hr=ws.getRow(r0);cols.forEach((c,i)=>{const x=hr.getCell(i+1);x.value=c.h;x.font={bold:true,color:{argb:XC.white},size:10};x.fill=fill(XC.dark);x.alignment={vertical:'middle',horizontal:/rp|in|out|saldo|pct|int/.test(c.k)?'right':c.k==='no'||c.k==='center'||c.k==='date'||c.k==='jenis'||c.k==='status'?'center':'left',wrapText:true};x.border=BOX});hr.height=30;
+  rows.forEach((d,ri)=>{const row=ws.getRow(r0+1+ri);const z=ri%2?XC.zebra:XC.white;
+    cols.forEach((c,i)=>{const x=row.getCell(i+1),v=d[i];x.value=v===''||v==null?null:v;x.border=BOX;x.fill=fill(z);x.font={size:10,color:{argb:XC.dark}};x.alignment={vertical:'top'};
+      if(c.k==='date'){x.numFmt=FMT.date;x.alignment={vertical:'top',horizontal:'center'}}
+      else if(c.k==='no'||c.k==='center'||c.k==='int'){x.alignment={vertical:'top',horizontal:'center'}}
+      else if(c.k==='wrap'){x.alignment={vertical:'top',wrapText:true}}
+      else if(c.k==='rp'){x.numFmt=FMT.rp}
+      else if(c.k==='in'){x.numFmt=FMT.rp;x.font={size:10,color:{argb:XC.in},bold:true}}
+      else if(c.k==='out'){x.numFmt=FMT.rp;x.font={size:10,color:{argb:XC.out},bold:true}}
+      else if(c.k==='saldo'){x.numFmt=FMT.rp;x.font={size:10,bold:true,color:{argb:XC.dark}}}
+      else if(c.k==='pct'){x.numFmt=FMT.pct;x.alignment={vertical:'top',horizontal:'right'}}
+      else if(c.k==='bar'){x.font={size:10,color:{argb:'FFE0A800'}}}
+      else if(c.k==='jenis'){x.alignment={vertical:'top',horizontal:'center'};if(v==='Masuk'){x.fill=fill(XC.inL);x.font={size:10,bold:true,color:{argb:XC.in}}}else if(v==='Keluar'){x.fill=fill(XC.outL);x.font={size:10,bold:true,color:{argb:XC.out}}}}
+      else if(c.k==='status'){x.alignment={vertical:'top',horizontal:'center'};if(v==='Hutang'){x.fill=fill(XC.yelL);x.font={size:10,bold:true,color:{argb:XC.org}}}else if(v)x.font={size:10,color:{argb:XC.mute}}}
+      else if(c.k==='mute'){x.font={size:9,color:{argb:XC.mute}};x.alignment={vertical:'top',wrapText:true}}
+      if(o.cell)o.cell(x,c,d,ri,i)});
+    if(o.row)o.row(row,d,ri)});
+  let r=r0+rows.length+1;
+  if(o.total&&rows.length){const row=ws.getRow(r);cols.forEach((c,i)=>{const x=row.getCell(i+1);x.fill=fill(XC.yelL);x.border={top:{style:'medium',color:{argb:XC.dark}},bottom:bThin,left:bThin,right:bThin};x.font={bold:true,size:10,color:{argb:XC.dark}}});
+    row.getCell(o.total.at||1).value=o.total.label||'TOTAL';
+    (o.total.sum||[]).forEach(i=>{const L=ws.getColumn(i+1).letter,x=row.getCell(i+1);x.value={formula:`SUM(${L}${r0+1}:${L}${r0+rows.length})`,result:rows.reduce((a,d)=>a+(+d[i]||0),0)};x.numFmt=FMT.rp;
+      if(cols[i].k==='in')x.font={bold:true,size:10,color:{argb:XC.in}};if(cols[i].k==='out')x.font={bold:true,size:10,color:{argb:XC.out}}});
+    (o.total.vals||[]).forEach(([i,v,f])=>{const x=row.getCell(i+1);x.value=v;if(f)x.numFmt=f});
+    row.height=20;r++}
+  if(o.filter&&rows.length)ws.autoFilter={from:{row:r0,column:1},to:{row:r0+rows.length,column:cols.length}};
+  if(o.freeze)ws.views=[{state:'frozen',ySplit:r0,xSplit:o.freezeX||0,showGridLines:false}];
+  if(o.print)ws.pageSetup.printTitlesRow=`${r0}:${r0}`;
+  return r+1}
+// blok label–nilai (info proyek & ringkasan angka)
+function xKV(ws,r,pairs,o={}){for(const[k,v,f,clr,big]of pairs){const a=ws.getCell(r,1),b=ws.getCell(r,2);a.value=k;a.font={size:10,color:{argb:XC.mute}};a.fill=fill(XC.panel);a.border=BOX;a.alignment={vertical:'middle',indent:1};
+    if(o.span)ws.mergeCells(r,2,r,o.span);b.value=v===''||v==null?'—':v;b.border=BOX;b.alignment={vertical:'middle',horizontal:typeof v==='number'||v instanceof Date?'right':'left',indent:1};b.font={size:big?13:10,bold:!!(big||clr),color:{argb:clr||XC.dark}};if(f)b.numFmt=f;if(big)ws.getRow(r).height=22;r++}return r+1}
+function infoKV(p){const d=+p.durasi||durasi(p.mulai,p.selesai);return[['Proyek',p.nama],['Pemilik / klien',p.klien||''],['Lokasi',p.lokasi||''],['Nomor kontrak',p.nokontrak||''],['Tanggal kontrak',dt(p.tglkontrak),FMT.date],['Jenis kontrak',p.jenis||''],['Nilai kontrak',+p.nilai||'',FMT.rpL],['Tanggal mulai',dt(p.mulai),FMT.date],['Tanggal selesai',dt(p.selesai),FMT.date],['Waktu pelaksanaan',d?d+' hari kalender':''],['Status',p.status||'Berjalan']]}
+const BUKU_COLS=withP=>[{h:'No',w:5,k:'no'},{h:'Tanggal',w:11.5,k:'date'},...(withP?[{h:'Proyek',w:24,k:'wrap'}]:[]),{h:'Jenis',w:8.5,k:'jenis'},{h:'Kategori',w:22,k:'wrap'},{h:'Keterangan',w:34,k:'wrap'},{h:'Toko / pihak',w:20,k:'wrap'},{h:'Masuk',w:14,k:'in'},{h:'Keluar',w:14,k:'out'},{h:'Status',w:9,k:'status'},{h:withP?'Saldo kas proyek':'Saldo kas',w:15,k:'saldo'},{h:'Foto',w:9,k:'center'},{h:'Diinput oleh',w:17,k:'mute'},{h:'Disetujui oleh',w:15,k:'mute'},{h:'Terakhir diubah oleh',w:15,k:'mute'}];
+function bukuRows(pid,withP){let run=0;return sorted(pid).map((t,i)=>{const j=+t.jml||0;if(t.jenis==='in')run+=j;else if(!t.hutang)run-=j;
+  return[i+1,dt(t.tgl),...(withP?[P[pid].nama]:[]),t.jenis==='in'?'Masuk':'Keluar',t.kat||'',t.ket||'',t.pihak||'',t.jenis==='in'?j:'',t.jenis==='out'?j:'',t.jenis==='out'?(t.hutang?'Hutang':'Lunas'):'',run,fcount(t),t.oleh?nmx(t.oleh):'Data awal (impor)',t.diprosesOleh?nmx(t.diprosesOleh):'',t.diubahOleh?nmx(t.diubahOleh):'']})}
+function bukuSheet(wb,used,pid,name,withInfo){const p=P[pid],cols=BUKU_COLS(false),ws=xSheet(wb,name,argbOf(p.warna),used,true);
+  let r=xTitle(ws,cols.length,'BUKU KAS PROYEK',p.nama+(p.klien?' · '+p.klien:''),argbOf(p.warna));
+  if(withInfo){const s=stat(pid);r=xKV(ws,r,[['Dana masuk',s.mi,FMT.rpL,XC.in],['Pengeluaran',s.mo,FMT.rpL,XC.out],['Hutang belum lunas',s.hu,FMT.rpL,s.hu?XC.org:''],['Saldo kas',s.saldo,FMT.rpL,s.saldo<0?XC.out:XC.dark,1]],{span:3})}
+  const rows=bukuRows(pid,false),sc=cols.findIndex(c=>c.k==='saldo');
+  return xTable(ws,r,cols,rows,{freeze:true,filter:true,print:true,total:{label:'TOTAL',at:2,sum:[cols.findIndex(c=>c.k==='in'),cols.findIndex(c=>c.k==='out')],vals:rows.length?[[sc,rows[rows.length-1][sc],FMT.rp]]:[]}})}
+function projectSheets(X,wb,pid,used){const p=P[pid],s=stat(pid),n=+p.nilai||0,W2=argbOf(p.warna);
+  // 1. Ringkasan
+  const ws=xSheet(wb,'Ringkasan',XC.dark,used,false);ws.getColumn(1).width=30;ws.getColumn(2).width=22;ws.getColumn(3).width=14;ws.getColumn(4).width=24;
+  let r=xTitle(ws,4,'LAPORAN KAS PROYEK',p.nama,W2);
+  r=xSection(ws,r,4,'Data proyek');r=xKV(ws,r,infoKV(p),{span:4});
+  r=xSection(ws,r,4,'Posisi keuangan');
+  r=xKV(ws,r,[['Dana masuk dari klien',s.mi,FMT.rpL,XC.in],['Pengeluaran (termasuk hutang)',s.mo,FMT.rpL,XC.out],['Hutang toko belum lunas',s.hu,FMT.rpL,s.hu?XC.org:''],['SALDO KAS',s.saldo,FMT.rpL,s.saldo<0?XC.out:'FF1E7B34',1],['Saldo setelah hutang dilunasi',s.mi-s.mo,FMT.rpL],
+    ...(n?[['Sisa tagihan ke klien',n-s.mi,FMT.rpL],['Dana masuk / nilai kontrak',s.mi/n,FMT.pct],['Pengeluaran / nilai kontrak',s.mo/n,FMT.pct]]:[]),['Jumlah transaksi',s.n]],{span:4});
+  const ks=Object.entries(s.kat).sort((a,b)=>b[1]-a[1]);
+  if(ks.length){r=xSection(ws,r,4,'Pengeluaran per kategori');
+    r=xTable(ws,r,[{h:'Kategori',w:30,k:'text'},{h:'Jumlah',w:22,k:'out'},{h:'Porsi',w:14,k:'pct'},{h:'',w:24,k:'bar'}],ks.map(([k,v])=>{const q=s.mo?v/s.mo:0;return[k,v,q,'█'.repeat(Math.max(1,Math.round(q*20)))]}),{keepW:true,total:{label:'TOTAL',sum:[1],vals:[[2,1,FMT.pct]]}})}
+  // 2. Buku kas
+  bukuSheet(wb,used,pid,'Buku Kas',false);
+  // 3. Rekap mingguan
+  const kk=KAT.out.concat(Object.keys(s.kat).filter(k=>!KAT.out.includes(k))).filter(k=>s.kat[k]),Wk=weeks(pid).slice().reverse();
+  const wcols=[{h:'Minggu ke',w:9,k:'center'},{h:'Periode',w:24,k:'text'},{h:'Masuk',w:14,k:'in'},{h:'Keluar',w:14,k:'out'},...kk.map(k=>({h:k,w:Math.max(12,Math.min(18,k.length+3)),k:'rp'}))];
+  const w3=xSheet(wb,'Rekap Mingguan',XC.in,used,true);let r3=xTitle(w3,wcols.length,'REKAP MINGGUAN',p.nama,W2);
+  xTable(w3,r3,wcols,Wk.map(w=>[w.n,per(w.m),w.mi||'',w.mo||'',...kk.map(k=>w.k[k]||'')]),{freeze:true,print:true,total:{label:'TOTAL',at:1,sum:wcols.map((c,i)=>i).filter(i=>i>=2)}});
+  // 4. Per kategori (keluar & masuk)
+  const w4=xSheet(wb,'Per Kategori',XC.yel,used,false);let r4=xTitle(w4,4,'RINCIAN PER KATEGORI',p.nama,W2);
+  if(ks.length){r4=xSection(w4,r4,4,'Pengeluaran');r4=xTable(w4,r4,[{h:'Kategori',w:30,k:'text'},{h:'Jumlah',w:18,k:'out'},{h:'Porsi',w:10,k:'pct'},{h:'',w:24,k:'bar'}],ks.map(([k,v])=>{const q=s.mo?v/s.mo:0;return[k,v,q,'█'.repeat(Math.max(1,Math.round(q*20)))]}),{keepW:true,total:{sum:[1],vals:[[2,1,FMT.pct]]}})}
+  const ki=Object.entries(s.kin).sort((a,b)=>b[1]-a[1]);
+  if(ki.length){r4=xSection(w4,r4,4,'Dana masuk');xTable(w4,r4,[{h:'Kategori',w:30,k:'text'},{h:'Jumlah',w:18,k:'in'},{h:'Porsi',w:10,k:'pct'},{h:'',w:24,k:'bar'}],ki.map(([k,v])=>{const q=s.mi?v/s.mi:0;return[k,v,q,'█'.repeat(Math.max(1,Math.round(q*20)))]}),{keepW:true,total:{sum:[1],vals:[[2,1,FMT.pct]]}})}
+  // 5. Hutang toko, dikelompokkan per toko
   const hu=(T[pid]||[]).filter(t=>t.jenis==='out'&&t.hutang).sort((a,b)=>(a.pihak||'').localeCompare(b.pihak||'')||byDate(a,b));
-  add('Hutang Toko',sh(X,[['Toko','Tanggal','Keterangan','Jumlah'],...hu.map(t=>[t.pihak||'Tanpa nama toko',dt(t.tgl),t.ket||'',+t.jml||0]),['Total','','',sum(hu)]],[24,12,34,16]))}
+  const w5=xSheet(wb,'Hutang Toko',XC.out,used,false);let r5=xTitle(w5,4,'HUTANG TOKO BELUM LUNAS',p.nama,W2);
+  if(!hu.length){w5.getCell(r5,1).value='Tidak ada hutang toko.';w5.getCell(r5,1).font={italic:true,color:{argb:XC.mute}};[24,12,36,16].forEach((w,i)=>w5.getColumn(i+1).width=w)}
+  else{const G={};hu.forEach(t=>{(G[t.pihak||'Tanpa nama toko']=G[t.pihak||'Tanpa nama toko']||[]).push(t)});const rows=[],sub=[];
+    for(const[k,L]of Object.entries(G)){sub.push(rows.length);rows.push([k,'',L.length+' nota hutang',L.reduce((a,t)=>a+(+t.jml||0),0),'S']);L.forEach(t=>rows.push(['',dt(t.tgl),t.ket||'',+t.jml||0,'']))}
+    const tt=hu.reduce((a,t)=>a+(+t.jml||0),0);
+    xTable(w5,r5,[{h:'Toko',w:24,k:'text'},{h:'Tanggal',w:12,k:'date'},{h:'Keterangan',w:36,k:'wrap'},{h:'Jumlah',w:16,k:'rp'}],rows.map(x=>x.slice(0,4)),{freeze:true,print:true,
+      row:(row,d,ri)=>{if(rows[ri][4]==='S')for(let i=1;i<=4;i++){const x=row.getCell(i);x.fill=fill(XC.yelL);x.font={bold:true,size:10,color:{argb:i===4?XC.org:XC.dark}}}},
+      total:{label:'TOTAL HUTANG',vals:[[3,tt,FMT.rp]]}})}
+}
 async function exportX(all){
   if(!dl){toast('Download tidak tersedia di tampilan ini — gunakan Salin ke Excel');return}
   let X;try{X=await loadX()}catch(e){toast('Gagal memuat pembuat Excel, coba lagi');return}
-  const wb=X.utils.book_new(),used=new Set();let fname;
+  const wb=new X.Workbook(),used=new Set();wb.creator='Kas Proyek';wb.created=new Date();let fname;
   if(all){const L=ids();
-    const rs=[['Proyek','Klien','Lokasi','Nomor kontrak','Jenis kontrak','Mulai','Selesai','Status','Nilai kontrak','Dana masuk','Pengeluaran','Hutang','Saldo kas','Jumlah transaksi'],...L.map(id=>{const p=P[id],s=stat(id);return[p.nama,p.klien||'',p.lokasi||'',p.nokontrak||'',p.jenis||'',dt(p.mulai),dt(p.selesai),p.status||'',+p.nilai||'',s.mi,s.mo,s.hu,s.saldo,s.n]})];
-    const tot=['Total','','','','','','','','',0,0,0,0,0];rs.slice(1).forEach(r=>{for(let i=9;i<14;i++)tot[i]+=r[i]});rs.push(tot);
-    X.utils.book_append_sheet(wb,sh(X,rs,[30,20,20,22,18,12,12,10,16,16,16,16,16,10]),sname('Ringkasan Semua',used));
-    const allT=[];L.forEach(id=>{const a=bukuAoa(id,true);allT.push(...a.slice(1).map(r=>r.slice(1)))});allT.sort((a,b)=>(a[0]||0)-(b[0]||0));
-    X.utils.book_append_sheet(wb,sh(X,[['Tanggal','Proyek','Jenis','Kategori','Keterangan','Toko / pihak','Masuk','Keluar','Status','Saldo kas proyek','Foto','Diinput oleh','Disetujui oleh','Terakhir diubah oleh'],...allT],[12,26,10,22,34,22,15,15,9,16,18,18,18,18]),sname('Semua Transaksi',used));
-    L.forEach(id=>X.utils.book_append_sheet(wb,sh(X,[...info(P[id]),...bukuAoa(id)],[16,12,10,22,34,22,15,15,9,16,18,18,18,18]),sname(P[id].nama,used)));
+    const cols=[{h:'Proyek',w:28,k:'wrap'},{h:'Klien',w:18,k:'wrap'},{h:'Lokasi',w:16,k:'wrap'},{h:'Nomor kontrak',w:18,k:'wrap'},{h:'Jenis kontrak',w:13,k:'text'},{h:'Mulai',w:11.5,k:'date'},{h:'Selesai',w:11.5,k:'date'},{h:'Status',w:10,k:'center'},{h:'Nilai kontrak',w:15,k:'rp'},{h:'Dana masuk',w:15,k:'in'},{h:'Pengeluaran',w:15,k:'out'},{h:'Hutang',w:13,k:'rp'},{h:'Saldo kas',w:15,k:'saldo'},{h:'Transaksi',w:10,k:'int'}];
+    const ws=xSheet(wb,'Ringkasan Semua',XC.dark,used,true);let r=xTitle(ws,cols.length,'LAPORAN KAS SEMUA PROYEK',L.length+' proyek');
+    xTable(ws,r,cols,L.map(id=>{const p=P[id],s=stat(id);return[p.nama,p.klien||'',p.lokasi||'',p.nokontrak||'',p.jenis||'',dt(p.mulai),dt(p.selesai),p.status||'Berjalan',+p.nilai||'',s.mi,s.mo,s.hu||'',s.saldo,s.n]}),{freeze:true,print:true,
+      cell:(x,c,d,ri,i)=>{if(i===0){x.border={...BOX,left:{style:'thick',color:{argb:argbOf(P[L[ri]].warna)}}};x.font={size:10,bold:true,color:{argb:XC.dark}}}},
+      total:{label:'TOTAL',sum:[8,9,10,11,12,13]}});
+    const tc=BUKU_COLS(true).slice(1),rows=[];L.forEach(id=>bukuRows(id,true).forEach(x=>rows.push(x.slice(1))));rows.sort((a,b)=>(a[0]||0)-(b[0]||0));
+    const w2=xSheet(wb,'Semua Transaksi',XC.yel,used,true);let r2=xTitle(w2,tc.length,'SEMUA TRANSAKSI',L.length+' proyek · urut tanggal');
+    xTable(w2,r2,tc,rows,{freeze:true,filter:true,print:true,total:{label:'TOTAL',sum:[tc.findIndex(c=>c.k==='in'),tc.findIndex(c=>c.k==='out')]}});
+    L.forEach(id=>bukuSheet(wb,used,id,P[id].nama,true));
     fname='Kas Semua Proyek '+today()+'.xlsx';
-  }else{projectSheets(X,wb,cur,used,false);fname='Kas '+P[cur].nama.replace(/[\\/:*?"<>|]/g,' ').slice(0,80)+' '+today()+'.xlsx'}
-  const buf=X.write(wb,{bookType:'xlsx',type:'array',cellDates:true});
+  }else{projectSheets(X,wb,cur,used);fname='Kas '+P[cur].nama.replace(/[\\/:*?"<>|]/g,' ').slice(0,80)+' '+today()+'.xlsx'}
+  const buf=await wb.xlsx.writeBuffer();
   try{await dl.save({filename:fname,data:new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})});toast('File Excel diunduh')}
   catch(e){const c=e&&e.code;toast(c==='declined'?'Download dibatalkan':c==='rate_limited'?'Tunggu sebentar lalu coba lagi':c==='host_unavailable'?'Aplikasi ini tidak bisa menyimpan file — buka lewat browser':'Download tidak tersedia di sini')}}
 
