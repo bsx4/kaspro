@@ -391,7 +391,7 @@ const fd=s=>{if(!s||!/^\d{4}-\d\d-\d\d$/.test(s))return'';const[y,m,d]=s.split('
 const iso=d=>{const x=new Date(d);x.setMinutes(x.getMinutes()-x.getTimezoneOffset());return x.toISOString().slice(0,10)};
 const today=()=>iso(new Date());
 const monday=s=>{const d=new Date(s+'T00:00:00');d.setDate(d.getDate()-(d.getDay()+6)%7);return d};
-const KAT={in:['Termin / pembayaran klien','Uang muka (DP)','Pekerjaan tambah','Lain-lain'],out:['Material','Upah tukang','Upah tenaga','Konsumsi','Rokok','Peralatan & sewa','Transport','Perizinan','Lain-lain']};
+const KAT={in:['Termin / pembayaran klien','Uang muka (DP)','Pekerjaan tambah','Lain-lain'],out:['Material','Upah tukang','Upah tenaga','Konsumsi','Rokok','Peralatan & sewa','K3','Transport','Perizinan','Lain-lain']};
 const WARNA=['#ffc20e','#0a62c2','#c9271a','#1f9d55','#7a4cc2','#e86a10','#0f8a8a','#6b7380'];
 const col=c=>/^#[0-9a-fA-F]{6}$/.test(c||'')?c:WARNA[0];
 const JENIS=['Lump sum','Harga satuan','Gabungan lump sum & harga satuan','Lainnya'];
@@ -777,8 +777,8 @@ function init(){const C=rapikanConfig(window.KAS_CONFIG||{});
 /* ---------- v6: ikon, beranda, navigasi bawah ---------- */
 const SV=(p,w)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w||1.8}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const IC={Material:'<path d="M3 8l9-4.5L21 8l-9 4.5z"/><path d="M3 8v8l9 4.5 9-4.5V8M12 12.5v8"/>',
- 'Upah tukang':'<path d="M4 15a8 8 0 0 1 16 0z"/><path d="M3 15h18v3H3zM10 7.4V5h4v2.4"/>',
  'Upah tenaga':'<circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.2A5 5 0 0 1 21 19"/>',
+ K3:'<path d="M12.3 1.8L15.7 2.5L15.2 4.9L17.4 6.3L19.4 5.0L21.3 7.8L19.3 9.2L19.8 11.8L22.2 12.3L21.5 15.7L19.1 15.2L17.7 17.4L19.0 19.4L16.2 21.3L14.8 19.3L12.2 19.8L11.7 22.2L8.3 21.5L8.8 19.1L6.6 17.7L4.6 19.0L2.7 16.2L4.7 14.8L4.2 12.2L1.8 11.7L2.5 8.3L4.9 8.8L6.3 6.6L5.0 4.6L7.8 2.7L9.2 4.7L11.8 4.2Z"/><path d="M10.6 8.2h2.8v2.4h2.4v2.8h-2.4v2.4h-2.8v-2.4H8.2v-2.8h2.4z" fill="#1e9e4a" stroke="#1e9e4a" stroke-width="1"/>',
  Konsumsi:'<path d="M4 10h13v3a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6z"/><path d="M17 11h1.5a2.5 2.5 0 0 1 0 5H16M8 3.5v3M12 3.5v3"/>',
  Rokok:'<rect x="2.5" y="13" width="16" height="4" rx="1"/><path d="M14 13v4M21 13v4M19 9.5c0-2 2-2 2-4.5"/>',
  'Peralatan & sewa':'<path d="M14.5 6.5a4 4 0 0 0 5 5L11 20a2.1 2.1 0 0 1-3-3l8.5-8.5"/><path d="M14.5 6.5L17 4"/>',
@@ -789,7 +789,8 @@ const IC={Material:'<path d="M3 8l9-4.5L21 8l-9 4.5z"/><path d="M3 8v8l9 4.5 9-4
  'Uang muka (DP)':'<circle cx="12" cy="12" r="8.5"/><path d="M14.5 9.2c-.5-.8-1.4-1.2-2.5-1.2-1.4 0-2.5.8-2.5 2s1.1 1.7 2.5 2 2.5.8 2.5 2-1.1 2-2.5 2c-1.1 0-2-.4-2.5-1.2M12 6.5V8M12 16v1.5"/>',
  'Pekerjaan tambah':'<path d="M12 5v14M5 12h14"/>',
  _in:'<path d="M12 4v11M7 10l5 5 5-5M4 20h16"/>'};
-const SHORT={'Peralatan & sewa':'Alat & sewa','Termin / pembayaran klien':'Termin klien','Uang muka (DP)':'Uang muka','Pekerjaan tambah':'Kerja tambah'};
+const SHORT={'K3':'K3 / safety','Peralatan & sewa':'Alat & sewa','Termin / pembayaran klien':'Termin klien','Uang muka (DP)':'Uang muka','Pekerjaan tambah':'Kerja tambah'};
+IC['Upah tukang']=IC['Upah tenaga'];
 const ico=(k,j)=>SV(IC[k]||(j==='in'?IC._in:IC['Lain-lain']));
 const NI={home:SV('<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',2),buku:SV('<path d="M4 4h12a4 4 0 0 1 4 4v12H8a4 4 0 0 1-4-4z"/><path d="M8 9h8M8 13h8M8 17h5"/>',2),
  plus:SV('<path d="M12 5v14M5 12h14"/>',2.6),rekap:SV('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',2),akun:SV('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',2)};
