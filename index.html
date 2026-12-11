@@ -281,11 +281,29 @@ button.tim:focus-visible{outline:2px solid var(--ink)}
 #toast{width:max-content;text-align:center}
 #toast.act{pointer-events:auto}
 #toast button{all:unset;color:var(--yel);font-weight:800;margin-inline-start:16px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+#lock{position:fixed;inset:0;z-index:80;background:var(--dark);color:#fff;display:grid;place-items:center;padding:24px}
+#lock[hidden]{display:none}
+.lk-in{display:grid;justify-items:center;gap:10px;width:min(320px,100%)}
+#lock #lkName{color:#aab1ba;margin:6px 0 0;font-size:14px}
+#lock h2{margin:0;font-size:20px;color:#fff}#lock h2.bad{color:#ff8a7e}
+#lkDots{display:flex;gap:14px;margin:10px 0 18px;min-height:16px}
+#lkDots i{width:14px;height:14px;border-radius:50%;border:2px solid #ffc20e}
+#lkDots i.on{background:#ffc20e}
+#lkDots.shake{animation:lkShake .35s}
+@keyframes lkShake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+#lkPad{display:grid;grid-template-columns:repeat(3,76px);gap:14px 22px}
+#lkPad button{width:76px;height:76px;border-radius:50%;border:0;background:#262b31;color:#fff;font:700 26px Archivo,sans-serif;cursor:pointer}
+#lkPad button:active{background:#3a4048}#lkPad button:focus-visible{outline:2px solid #ffc20e;outline-offset:2px}
+#lkPad button.sm{font-size:12px;font-weight:600;background:transparent;color:#aab1ba}
+#lkPad [data-pin=del]{background:transparent;font-size:24px}
+body.lk{overflow:hidden}
+body.lk .modal{z-index:85}
+@media(prefers-reduced-motion:reduce){#lkDots.shake{animation:none}}
 #qsBack{display:none;position:fixed;inset:0;background:rgba(10,12,15,.5);z-index:34}
 .bnav{display:none}
 @media(max-width:760px){
  .nav{display:none}.top{padding-bottom:14px}
- #logout,#installBtn{display:none !important}
+ #logout,#installBtn,#akunBtn{display:none !important}
  .only-m{display:inline-flex}.ph h1.ttl{display:none}
  body.authed{padding-bottom:calc(78px + env(safe-area-inset-bottom))}
  body.authed .bnav{display:grid}
@@ -326,13 +344,17 @@ button.tim:focus-visible{outline:2px solid var(--ink)}
       <svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#ffc20e"/><rect x="11" y="43" width="12" height="9" rx="2" fill="#15181c"/><rect x="26" y="43" width="12" height="9" rx="2" fill="#15181c"/><rect x="26" y="32" width="12" height="9" rx="2" fill="#15181c"/><rect x="41" y="43" width="12" height="9" rx="2" fill="#15181c"/><rect x="41" y="32" width="12" height="9" rx="2" fill="#15181c"/><rect x="41" y="21" width="12" height="9" rx="2" fill="#15181c"/><circle cx="47" cy="12.5" r="4.5" fill="none" stroke="#15181c" stroke-width="3"/></svg>
       <span id="appName">Kas Proyek</span>
     </div>
-    <div class="acct"><button id="installBtn" class="lo inst" hidden>Instal aplikasi</button><span id="sync">Menyambungkan…</span><button id="logout" class="lo" hidden>Keluar</button></div>
+    <div class="acct"><button id="installBtn" class="lo inst" hidden>Instal aplikasi</button><span id="sync">Menyambungkan…</span><button id="akunBtn" class="lo" hidden>Akun</button><button id="logout" class="lo" hidden>Keluar</button></div>
   </div>
   <nav class="nav" id="nav" aria-label="Profil proyek"></nav>
 </header>
 <main id="main"><div class="wrap"><p class="mute">Memuat data…</p></div></main>
 <nav class="bnav" id="bnav" aria-label="Menu utama"></nav>
 <div id="qsBack"></div>
+<div id="lock" hidden role="dialog" aria-modal="true" aria-labelledby="lkMsg"><div class="lk-in">
+<svg class="mark" viewBox="0 0 64 64" aria-hidden="true" style="width:56px;height:56px"><rect width="64" height="64" rx="15" fill="#ffc20e"/><rect x="11" y="43" width="12" height="9" rx="2" fill="#15181c"/><rect x="26" y="43" width="12" height="9" rx="2" fill="#15181c"/><rect x="26" y="32" width="12" height="9" rx="2" fill="#15181c"/><rect x="41" y="43" width="12" height="9" rx="2" fill="#15181c"/><rect x="41" y="32" width="12" height="9" rx="2" fill="#15181c"/><rect x="41" y="21" width="12" height="9" rx="2" fill="#15181c"/><circle cx="47" cy="12.5" r="4.5" fill="none" stroke="#15181c" stroke-width="3"/></svg>
+<p id="lkName" class="mute"></p><h2 id="lkMsg">Masukkan PIN</h2><div id="lkDots" aria-hidden="true"></div>
+<div id="lkPad"><button type="button" data-pin="1">1</button><button type="button" data-pin="2">2</button><button type="button" data-pin="3">3</button><button type="button" data-pin="4">4</button><button type="button" data-pin="5">5</button><button type="button" data-pin="6">6</button><button type="button" data-pin="7">7</button><button type="button" data-pin="8">8</button><button type="button" data-pin="9">9</button><button type="button" data-pin="lupa" class="sm">Lupa PIN?</button><button type="button" data-pin="0">0</button><button type="button" data-pin="del" aria-label="Hapus satu angka">⌫</button></div></div></div>
 <div class="modal" id="modal" hidden><div class="sheet" role="dialog" aria-modal="true" id="sheet"></div></div>
 <datalist id="pihakList"></datalist>
 <section id="auth" class="auth" hidden><svg class="auth-bg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
@@ -687,6 +709,7 @@ function newUserModal(){openModal(`<form id="uf"><h2>Buat akun baru</h2>
 function aksesModal(uid){const u=PROF[uid];if(!u)return;openModal(`<form id="akf"><h2>Proyek untuk ${esc(u.nama||u.email)}</h2><p class="mute sm" style="margin:0">Centang proyek yang boleh dilihat. Ia hanya bisa melihat, tidak bisa mengubah.</p>${projChecks(AKSES[uid]||new Set())}
   <div class="row"><button class="btn pri" type="submit">Simpan</button><button class="btn" type="button" data-act="close">Batal</button></div></form>`);modalId=uid}
 function loginInfo(nama,email,pass,role,proj){return`Akun Kas Proyek untuk ${nama}\nAlamat: ${location.origin+location.pathname}\nEmail: ${email}\nKata sandi: ${pass}\nAkses: ${role}${proj.length?' — '+proj.join(', '):''}\n\nSilakan ganti kata sandi lewat "Lupa kata sandi" bila perlu.`}
+document.addEventListener('submit',e=>{if(e.target.id!=='pinf')return;e.preventDefault();e.stopImmediatePropagation();pinSubmit()});
 document.addEventListener('submit',async e=>{const f=e.target;if(f.id!=='uf'&&f.id!=='akf')return;e.preventDefault();e.stopImmediatePropagation();if(busy)return;busy=true;const btn=f.querySelector('button[type=submit]');btn.disabled=true;
   try{
     const pk=[...f.querySelectorAll('input[name=pk]:checked')].map(x=>x.value);
@@ -735,26 +758,27 @@ function authView(mode,msg){const A=$('#auth'),B=$('#authBody');A.hidden=false;d
     info:`<h1>Berhasil</h1><p>${esc(msg||'')}</p><p class="alinks"><a href="#" data-auth="masuk">Ke halaman Masuk</a></p>`};
   B.innerHTML=(msg&&mode!=='info'?`<p class="note">${esc(msg)}</p>`:'')+V[mode];const f=B.querySelector('input');if(f)setTimeout(()=>f.focus(),30)}
 function showAuthErr(f,m){const p=document.createElement('p');p.className='aerr';p.setAttribute('role','alert');p.textContent=m;f.prepend(p)}
-function hideAuth(){$('#auth').hidden=true;$('#logout').hidden=false;document.body.classList.add('authed')}
+function hideAuth(){$('#auth').hidden=true;$('#logout').hidden=false;$('#akunBtn').hidden=false;document.body.classList.add('authed')}
 const authErr=e=>{const m=String(e&&(e.message||e.msg||e.error_description||e.code)||e||'Terjadi kesalahan, coba lagi');return/signups? not allowed|signup.*disabled/i.test(m)?'Pendaftaran akun baru dimatikan di Supabase. Aktifkan: Authentication → Sign In / Providers → Allow new users to sign up.':/error sending confirmation|sending.*email/i.test(m)?'Supabase gagal mengirim email konfirmasi. Matikan "Confirm email" di Authentication → Sign In / Providers → Email.':/invalid api key|no api key|apikey/i.test(m)?'Kunci Supabase di config.js salah. Salin ulang Publishable key (sb_publishable_…) secara lengkap.':/email.*invalid|invalid.*email|unable to validate email/i.test(m)?'Alamat email ditolak. Periksa penulisannya atau gunakan email lain.':/Invalid login/i.test(m)?'Email atau kata sandi salah':/not confirmed/i.test(m)?'Email belum dikonfirmasi — buka link di email Anda dulu':/already registered|already exists/i.test(m)?'Email ini sudah terdaftar — silakan Masuk':/Password should|at least/i.test(m)?'Kata sandi terlalu pendek (min. 8 karakter)':/rate limit|too many/i.test(m)?'Terlalu sering mencoba — tunggu beberapa menit':/Failed to fetch/i.test(m)?'Tidak ada koneksi internet':m}
 document.addEventListener('click',async e=>{const a=e.target.closest('[data-auth]');if(!a)return;e.preventDefault();const m=a.dataset.auth;
   if(m==='keluar'){await sb.auth.signOut();ME=null;authView('masuk')}else if(m==='cek'){const{data}=await sb.auth.getUser();if(data&&data.user)boot(data.user);else authView('masuk')}else authView(m)});
 document.addEventListener('submit',async e=>{const f=e.target;if(!f.id||!f.id.startsWith('af-'))return;e.preventDefault();e.stopImmediatePropagation();
   const btn=f.querySelector('button[type=submit]');btn.disabled=true;btn.dataset.t=btn.dataset.t||btn.textContent;btn.textContent='Memproses…';const old=f.querySelector('.aerr');if(old)old.remove();const v=id=>(f.querySelector('#'+id)||{}).value||'';const here=location.origin+location.pathname;
   try{
-    if(f.id==='af-masuk'){const r=await sb.auth.signInWithPassword({email:v('aEmail').trim(),password:v('aPass')});if(r.error)throw r.error}
+    if(f.id==='af-masuk'){justLogin=true;const r=await sb.auth.signInWithPassword({email:v('aEmail').trim(),password:v('aPass')});if(r.error)throw r.error}
     if(f.id==='af-daftar'){const r=await sb.auth.signUp({email:v('aEmail').trim(),password:v('aPass'),options:{data:{nama:v('aNama').trim()},emailRedirectTo:here}});if(r.error)throw r.error;
       if(!r.data.session)authView('info','Pendaftaran berhasil. Buka email dari Supabase dan klik link konfirmasi, lalu masuk. Setelah itu admin perlu mengaktifkan akun Anda.')}
     if(f.id==='af-lupa'){const r=await sb.auth.resetPasswordForEmail(v('aEmail').trim(),{redirectTo:here});if(r.error)throw r.error;authView('info','Jika email terdaftar, link untuk membuat kata sandi baru sudah dikirim. Cek kotak masuk atau folder spam.')}
     if(f.id==='af-baru'){const r=await sb.auth.updateUser({password:v('aPass')});if(r.error)throw r.error;history.replaceState(null,'',here);toast('Kata sandi diperbarui');boot(r.data.user)}
   }catch(x){const m=authErr(x);showAuthErr(f,m);toast(m)}btn.disabled=false;btn.textContent=btn.dataset.t||btn.textContent},true);
-$('#logout').addEventListener('click',async()=>{flushDel();await sb.auth.signOut();booted=false;ME=null;P={};T={};D={};MY=[];AJ={};PROF={};loaded=false;cur='all';authView('masuk')});
+$('#akunBtn').addEventListener('click',()=>akunSheet());
+$('#logout').addEventListener('click',async()=>{flushDel();$('#akunBtn').hidden=true;hideLock();await sb.auth.signOut();booted=false;ME=null;P={};T={};D={};MY=[];AJ={};PROF={};loaded=false;cur='all';authView('masuk')});
 async function boot(user){if(booted&&UID===user.id)return;booted=true;UID=user.id;
   const r=await sb.from('profiles').select('*').eq('id',UID).maybeSingle();
   if(r.error){booted=false;authView('masuk',authErr(r.error));return}
   ME=r.data||{email:user.email,role:'baru'};
   if(!['admin','pelaksana','pengamat'].includes(ME.role)){booted=false;authView('tunggu');return}
-  ROLE=ME.role;AS=ROLE==='pengamat'?null:storageApi;builtFor=null;loaded=false;hideAuth();setSync('Memuat data…');render();await reload();notaUI();
+  ROLE=ME.role;AS=ROLE==='pengamat'?null:storageApi;builtFor=null;loaded=false;hideAuth();pinGate();setSync('Memuat data…');render();await reload();notaUI();
   if(!boot.t){boot.t=setInterval(()=>{if(booted&&!document.hidden&&!busy&&$('#modal').hidden&&!uploading)reload()},60000);
     document.addEventListener('visibilitychange',()=>{if(booted&&!document.hidden&&!busy&&!uploading)reload()})}}
 function rapikanConfig(C){
@@ -824,7 +848,7 @@ function openQuick(){if(!$('#tf'))return;if(mobile()){document.body.classList.ad
 function closeQuick(){document.body.classList.remove('qs')}
 function akunSheet(){const inst=!$('#installBtn').hidden,nb=ADM()?Object.values(PROF).filter(u=>u.role==='baru').length:0;
   openModal(`<div class="cf"><h2>${esc(ME&&(ME.nama||ME.email)||'Akun')}</h2><p class="mute" style="margin:0">${esc(ME&&ME.email||'')}${ME&&ME.email?' · ':''}${({admin:'Admin',pelaksana:'Pelaksana',pengamat:'Pengamat (lihat saja)'})[ROLE]||''}</p>
-  <div class="alist">${ADM()?`<button class="btn" data-go="users">Pengguna${nb?' ('+nb+' menunggu aktivasi)':''}</button><button class="btn" data-act="newp">+ Proyek baru</button>`:''}${ROLE!=='pelaksana'&&ids().length?'<button class="btn" data-act="xlsall">Download semua proyek (Excel)</button>':''}${inst?'<button class="btn" data-act="inst">Instal aplikasi di perangkat ini</button>':''}<button class="btn" data-act="keluar" style="color:var(--out)">Keluar</button></div>
+  <div class="alist">${ADM()?`<button class="btn" data-go="users">Pengguna${nb?' ('+nb+' menunggu aktivasi)':''}</button><button class="btn" data-act="newp">+ Proyek baru</button>`:''}${ROLE!=='pelaksana'&&ids().length?'<button class="btn" data-act="xlsall">Download semua proyek (Excel)</button>':''}<button class="btn" data-act="pin">${pinGet()?'Kunci PIN: aktif — ubah / matikan':'Pasang kunci PIN'}</button>${inst?'<button class="btn" data-act="inst">Instal aplikasi di perangkat ini</button>':''}<button class="btn" data-act="keluar" style="color:var(--out)">Keluar</button></div>
   <button class="btn" data-act="close">Tutup</button></div>`)}
 function dailyRuns(h){const days=[];let run=0;for(const t of sorted(h)){if(!okD(t.tgl))continue;const j=+t.jml||0;if(t.jenis==='in')run+=j;else if(!t.hutang)run-=j;const l=days[days.length-1];
   if(l&&l.d===t.tgl){l.v=run;if(t.jenis==='in')l.in=1}else days.push({d:t.tgl,v:run,in:t.jenis==='in'?1:0})}return days}
@@ -892,6 +916,48 @@ function renderSug(){const box=$('#sugBox');if(!box)return;const v=$('#fKet').va
   if(!SUG){box.innerHTML='';return}
   const p=parseKet(SUG.ket),unit=Math.round((+SUG.jml||0)/(p.q||1));
   box.innerHTML=`<button type="button" class="sug" data-sug="1">${ico(SUG.kat,'out')}<span><b>${esc(SUG.pihak||p.b)}</b> · terakhir ${rp(unit)}${p.s?'/'+esc(p.s):''} (${fdS(SUG.tgl)})<br><span class="mute">${esc(p.b)} · ketuk untuk pakai harga &amp; toko ini</span></span></button>`}
+
+/* ---------- kunci PIN (per perangkat) ---------- */
+// PIN hanya mengunci aplikasi di perangkat ini; disimpan sebagai hash (SHA-256 + garam), bukan angka aslinya.
+let justLogin=false,hiddenAt=0,pinBuf='',pinTry=0;
+const PIN_IDLE=2*60*1000;// kunci lagi bila aplikasi ditinggal ≥ 2 menit
+const pinKey=()=>'kp_pin_'+UID;
+const pinGet=()=>{try{return JSON.parse(localStorage.getItem(pinKey())||'null')}catch(e){return null}};
+async function pinHash(pin,salt){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+':'+pin));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+async function pinSet(pin){const salt=[...crypto.getRandomValues(new Uint8Array(12))].map(x=>x.toString(16).padStart(2,'0')).join('');localStorage.setItem(pinKey(),JSON.stringify({s:salt,h:await pinHash(pin,salt),n:pin.length}))}
+async function pinCheck(pin){const p=pinGet();return!!p&&await pinHash(pin,p.s)===p.h}
+const locked=()=>!$('#lock').hidden;
+function pinDots(){const p=pinGet(),n=p?p.n:6;$('#lkDots').innerHTML=Array.from({length:n},(_,i)=>`<i class="${i<pinBuf.length?'on':''}"></i>`).join('')}
+function showLock(){if(!pinGet())return;closeQuick();pinBuf='';$('#lkName').textContent=ME&&(ME.nama||ME.email)||'';$('#lkMsg').textContent='Masukkan PIN';$('#lkMsg').classList.remove('bad');pinDots();$('#lock').hidden=false;document.body.classList.add('lk');if(document.activeElement)document.activeElement.blur()}
+function hideLock(){$('#lock').hidden=true;document.body.classList.remove('lk');pinBuf='';pinTry=0}
+function pinGate(){if(justLogin){justLogin=false;return}if(pinGet())showLock()}
+async function pinPress(k){if(!locked())return;const p=pinGet();if(!p){hideLock();return}
+  if(k==='del'){pinBuf=pinBuf.slice(0,-1);pinDots();return}
+  if(k==='lupa'){ask('Lupa PIN? Anda akan keluar dan perlu masuk lagi dengan email &amp; kata sandi. PIN di perangkat ini dihapus.','Keluar',async()=>{localStorage.removeItem(pinKey());hideLock();$('#logout').click()});return}
+  if(!/^\d$/.test(k)||pinBuf.length>=p.n)return;pinBuf+=k;pinDots();
+  if(pinBuf.length===p.n){const ok=await pinCheck(pinBuf);
+    if(ok){hideLock();return}
+    pinTry++;pinBuf='';pinDots();const m=$('#lkMsg');m.classList.add('bad');$('#lkDots').classList.remove('shake');void $('#lkDots').offsetWidth;$('#lkDots').classList.add('shake');
+    if(pinTry>=5){m.textContent='5 kali salah — silakan masuk lagi dengan kata sandi';localStorage.removeItem(pinKey());setTimeout(()=>{hideLock();$('#logout').click()},1400)}
+    else m.textContent=`PIN salah · sisa ${5-pinTry} percobaan`}}
+document.addEventListener('visibilitychange',()=>{if(!booted||!ROLE)return;if(document.hidden)hiddenAt=Date.now();else if(hiddenAt&&Date.now()-hiddenAt>=PIN_IDLE&&pinGet()&&!locked())showLock()});
+document.addEventListener('keydown',e=>{if(!locked())return;if(/^\d$/.test(e.key)){e.preventDefault();pinPress(e.key)}else if(e.key==='Backspace'){e.preventDefault();pinPress('del')}},true);
+function pinModal(){const ada=!!pinGet();
+  openModal(`<form class="cf" id="pinf" autocomplete="off"><h2>${ada?'Ubah / matikan PIN':'Pasang PIN'}</h2>
+  <p class="mute sm" style="margin:0">PIN 4–6 angka diminta setiap aplikasi dibuka di perangkat ini, dan saat kembali setelah ditinggal 2 menit. PIN hanya berlaku di HP/PC ini — perangkat lain punya PIN sendiri.</p>
+  ${ada?'<label>PIN sekarang<input id="pOld" inputmode="numeric" type="password" maxlength="6" pattern="\\d{4,6}" required></label>':''}
+  <label>${ada?'PIN baru (kosongkan untuk mematikan PIN)':'PIN baru'}<input id="pNew" inputmode="numeric" type="password" maxlength="6" pattern="\\d{4,6}" ${ada?'':'required'}></label>
+  <label>Ulangi PIN baru<input id="pNew2" inputmode="numeric" type="password" maxlength="6" pattern="\\d{4,6}" ${ada?'':'required'}></label>
+  <p class="aerr" id="pErr" hidden></p>
+  <div class="row"><button class="btn pri" type="submit">${ada?'Simpan':'Pasang PIN'}</button><button class="btn" type="button" data-act="close">Batal</button></div></form>`);
+  setTimeout(()=>{const x=$(ada?'#pOld':'#pNew');if(x)x.focus()},50)}
+async function pinSubmit(){const ada=!!pinGet(),e=$('#pErr'),err=m=>{e.textContent=m;e.hidden=false};
+  const o=ada?$('#pOld').value:'',n=$('#pNew').value,n2=$('#pNew2').value;
+  if(ada&&!(await pinCheck(o)))return err('PIN sekarang salah.');
+  if(ada&&!n&&!n2){localStorage.removeItem(pinKey());closeModal();toast('PIN dimatikan');return}
+  if(!/^\d{4,6}$/.test(n))return err('PIN harus 4–6 angka.');
+  if(n!==n2)return err('Ulangan PIN tidak sama.');
+  await pinSet(n);closeModal();toast('PIN terpasang di perangkat ini')}
 
 /* ---------- hapus dengan Batalkan ---------- */
 const PENDEL=new Map();
@@ -1106,6 +1172,8 @@ document.addEventListener('click',async e=>{
       if(cur!==h){if(builtFor&&builtFor!=='all')discardFresh();cur=h;setHome(h);lsSet('kp_cur',cur)}
       tab=k==='rekap'?'minggu':'trx';render();if(k==='plus')openQuick();else scrollTo(0,0)}}
   else if(d.gotab){const[id,tb,ch]=d.gotab.split('|');if(!P[id])return;if(builtFor&&builtFor!=='all'&&builtFor!==id)discardFresh();cur=id;setHome(id);lsSet('kp_cur',cur);tab=tb||'trx';render();if(ch){filt[ch]=true;PG=1;renderPanel()}scrollTo(0,0)}
+  else if(d.pin!==undefined)pinPress(d.pin);
+  else if(d.act==='pin')pinModal();
   else if(d.act==='pick')pickModal();
   else if(d.pickp){const id=d.pickp;setHome(id);closeModal();if(cur!=='all'&&cur!=='users'&&cur!==id){discardFresh();cur=id;lsSet('kp_cur',cur)}render()}
   else if(d.act==='inst'){closeModal();$('#installBtn').click()}
